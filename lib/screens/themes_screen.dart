@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/theme_controller.dart';
 import '../services/wallet.dart';
 import '../services/characters.dart';
+import '../services/char_painter.dart';
 
 class ThemesScreen extends StatelessWidget {
   const ThemesScreen({super.key});
@@ -137,7 +138,7 @@ class ThemesScreen extends StatelessWidget {
   Widget _charStore(BuildContext context, Wallet w) {
     final c = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: cardColor(context),
         borderRadius: BorderRadius.circular(28),
@@ -158,9 +159,6 @@ class ThemesScreen extends StatelessWidget {
                       fontSize: 16, fontWeight: FontWeight.w800)),
             ],
           ),
-          const SizedBox(height: 4),
-          Text('Better character = better skills.',
-              style: TextStyle(color: c.onSurface.withOpacity(0.65))),
           const SizedBox(height: 12),
           for (int i = 0; i < kCharacters.length; i++) _charRow(context, w, i),
         ],
@@ -176,38 +174,44 @@ class ThemesScreen extends StatelessWidget {
 
     Widget action;
     if (selected) {
-      action = FilledButton.tonal(
+      action = const FilledButton(
         onPressed: null,
-        child: const Text('Selected'),
+        child: FittedBox(child: Text('Selected')),
       );
     } else if (owned) {
       action = OutlinedButton(
         onPressed: () => w.selectChar(id),
-        child: const Text('Select'),
+        child: const FittedBox(child: Text('Select')),
       );
     } else {
       action = FilledButton(
         onPressed: () => _buy(context, id),
-        child: Text('\u{1F48E} ${ch.price}'),
+        child: FittedBox(child: Text('\u{1F48E} ${ch.price}')),
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: selected ? c.primary : c.onSurface.withOpacity(0.12),
+          width: selected ? 2 : 1,
+        ),
+      ),
       child: Row(
         children: [
           Container(
-            width: 64,
-            height: 64,
+            width: 72,
+            height: 84,
             decoration: BoxDecoration(
               color: ch.body.withOpacity(0.18),
-              borderRadius: BorderRadius.circular(18),
-              border: selected ? Border.all(color: c.primary, width: 2) : null,
+              borderRadius: BorderRadius.circular(16),
             ),
-            alignment: Alignment.center,
-            child: _CharIcon(body: ch.body, accent: ch.accent, size: 48),
+            child: CustomPaint(painter: CharPreviewPainter(ch.look)),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,70 +264,4 @@ class ThemesScreen extends StatelessWidget {
           SnackBar(content: Text('${ch.name} unlocked and selected!')));
     }
   }
-}
-
-/// Small runner figure drawn with code (no image files needed).
-class _CharIcon extends StatelessWidget {
-  final Color body;
-  final Color accent;
-  final double size;
-  const _CharIcon(
-      {required this.body, required this.accent, required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(painter: _CharPainter(body, accent)),
-    );
-  }
-}
-
-class _CharPainter extends CustomPainter {
-  final Color body;
-  final Color accent;
-  _CharPainter(this.body, this.accent);
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    final w = s.width;
-    final h = s.height;
-    final p = Paint()..style = PaintingStyle.fill;
-
-    // legs
-    p.color = accent;
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.30, h * 0.66, w * 0.15, h * 0.30),
-            Radius.circular(w * 0.05)),
-        p);
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.55, h * 0.66, w * 0.15, h * 0.30),
-            Radius.circular(w * 0.05)),
-        p);
-
-    // body
-    p.color = body;
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.24, h * 0.34, w * 0.52, h * 0.38),
-            Radius.circular(w * 0.12)),
-        p);
-
-    // head
-    canvas.drawCircle(Offset(w * 0.5, h * 0.20), w * 0.17, p);
-
-    // headband
-    p.color = accent;
-    canvas.drawRect(Rect.fromLTWH(w * 0.34, h * 0.15, w * 0.32, h * 0.05), p);
-
-    // belt
-    canvas.drawRect(Rect.fromLTWH(w * 0.24, h * 0.55, w * 0.52, h * 0.05), p);
-  }
-
-  @override
-  bool shouldRepaint(covariant _CharPainter old) =>
-      old.body != body || old.accent != accent;
 }
