@@ -8,21 +8,21 @@ import 'wallet.dart';
 /// Prices are set in Play Console, the app only shows Google's price.
 const Map<String, int> kDiamondPackages = {
   'diamond_50': 50,
-  'diamond_60': 60,
+  'diamond_55': 55,
   'diamond_100': 100,
-  'diamond_110': 110,
+  'diamond_103': 103,
   'diamond_200': 200,
-  'diamond_210': 210,
+  'diamond_203': 203,
   'diamond_300': 300,
-  'diamond_310': 310,
+  'diamond_303': 303,
   'diamond_400': 400,
-  'diamond_410': 410,
+  'diamond_403': 403,
   'diamond_500': 500,
-  'diamond_510': 510,
+  'diamond_503': 503,
   'diamond_1000': 1000,
-  'diamond_1010': 1010,
-  'diamond_1500': 1500,
-  'diamond_2000': 2000,
+  'diamond_1003': 1003,
+  'diamond_1503': 1503,
+  'diamond_2003': 2003,
 };
 
 class BillingService extends ChangeNotifier {
