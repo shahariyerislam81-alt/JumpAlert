@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'char_painter.dart';
 
 /// A runner character. Higher price = better skills.
 class GameChar {
@@ -8,8 +9,9 @@ class GameChar {
   final Color accent;
   final int extraLives; // extra hits survived
   final double jumpPower; // 1.0 = normal
-  final double heliSlow; // 1.0 = normal, 0.8 = helicopter is slower
+  final double heliSlow; // 1.0 = normal, 0.8 = running speed is slower
   final String skill;
+  final CharLook look;
 
   const GameChar({
     required this.name,
@@ -20,6 +22,7 @@ class GameChar {
     required this.jumpPower,
     required this.heliSlow,
     required this.skill,
+    required this.look,
   });
 }
 
@@ -33,6 +36,14 @@ const List<GameChar> kCharacters = [
     jumpPower: 1.0,
     heliSlow: 1.0,
     skill: 'Free starter',
+    look: CharLook(
+      skin: Color(0xFFFFCC99),
+      hair: Color(0xFF6D4C41),
+      shirt: Color(0xFF42A5F5),
+      pants: Color(0xFF283593),
+      accent: Color(0xFFE53935),
+      accessory: CharAccessory.cap,
+    ),
   ),
   GameChar(
     name: 'Scout',
@@ -43,6 +54,15 @@ const List<GameChar> kCharacters = [
     jumpPower: 1.1,
     heliSlow: 1.0,
     skill: 'Jump +10%',
+    look: CharLook(
+      skin: Color(0xFFE8B088),
+      hair: Color(0xFFD84315),
+      shirt: Color(0xFF66BB6A),
+      pants: Color(0xFF5D4037),
+      accent: Color(0xFF37474F),
+      hairStyle: CharHair.ponytail,
+      accessory: CharAccessory.glasses,
+    ),
   ),
   GameChar(
     name: 'Ninja',
@@ -52,7 +72,15 @@ const List<GameChar> kCharacters = [
     extraLives: 0,
     jumpPower: 1.15,
     heliSlow: 0.92,
-    skill: 'Jump +15%, helicopter slower',
+    skill: 'Jump +15%, calmer speed',
+    look: CharLook(
+      skin: Color(0xFFFFD1A4),
+      hair: Color(0xFF176B87),
+      shirt: Color(0xFF176B87),
+      pants: Color(0xFF16213E),
+      accent: Color(0xFFFFC93C),
+      accessory: CharAccessory.mask,
+    ),
   ),
   GameChar(
     name: 'Ranger',
@@ -63,6 +91,14 @@ const List<GameChar> kCharacters = [
     jumpPower: 1.15,
     heliSlow: 0.92,
     skill: '1 extra life',
+    look: CharLook(
+      skin: Color(0xFFC68642),
+      hair: Color(0xFF2E1B10),
+      shirt: Color(0xFFFFA726),
+      pants: Color(0xFF33691E),
+      accent: Color(0xFF8D5524),
+      accessory: CharAccessory.hat,
+    ),
   ),
   GameChar(
     name: 'Knight',
@@ -73,6 +109,15 @@ const List<GameChar> kCharacters = [
     jumpPower: 1.2,
     heliSlow: 0.88,
     skill: '1 extra life, higher jump',
+    look: CharLook(
+      skin: Color(0xFFFFDBB5),
+      hair: Color(0xFFFFCA28),
+      shirt: Color(0xFF1E88E5),
+      pants: Color(0xFF455A64),
+      accent: Color(0xFFB0BEC5),
+      accessory: CharAccessory.helmet,
+      armor: true,
+    ),
   ),
   GameChar(
     name: 'Phantom',
@@ -83,6 +128,15 @@ const List<GameChar> kCharacters = [
     jumpPower: 1.2,
     heliSlow: 0.85,
     skill: '2 extra lives',
+    look: CharLook(
+      skin: Color(0xFFD7CCF5),
+      hair: Color(0xFFECEFF1),
+      shirt: Color(0xFF7E57C2),
+      pants: Color(0xFF311B92),
+      accent: Color(0xFF00E5FF),
+      accessory: CharAccessory.hood,
+      cape: true,
+    ),
   ),
   GameChar(
     name: 'Titan',
@@ -92,7 +146,17 @@ const List<GameChar> kCharacters = [
     extraLives: 2,
     jumpPower: 1.25,
     heliSlow: 0.8,
-    skill: '2 extra lives, slow helicopter',
+    skill: '2 extra lives, calm speed',
+    look: CharLook(
+      skin: Color(0xFF8D5524),
+      hair: Color(0xFF212121),
+      shirt: Color(0xFFD32F2F),
+      pants: Color(0xFF212121),
+      accent: Color(0xFFFFB300),
+      hairStyle: CharHair.spiky,
+      accessory: CharAccessory.headband,
+      armor: true,
+    ),
   ),
   GameChar(
     name: 'Legend',
@@ -103,5 +167,16 @@ const List<GameChar> kCharacters = [
     jumpPower: 1.3,
     heliSlow: 0.75,
     skill: '3 extra lives, best skills',
+    look: CharLook(
+      skin: Color(0xFFFFCC99),
+      hair: Color(0xFFFF6F00),
+      shirt: Color(0xFFFFD54F),
+      pants: Color(0xFF4E342E),
+      accent: Color(0xFFC62828),
+      hairStyle: CharHair.spiky,
+      accessory: CharAccessory.crown,
+      armor: true,
+      cape: true,
+    ),
   ),
 ];
