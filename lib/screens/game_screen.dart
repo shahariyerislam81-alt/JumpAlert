@@ -8,13 +8,16 @@ import '../services/char_painter.dart';
 const double _kCam = 300;
 
 /// type: 0 = small box (jump), 1 = laser bar (slide),
-/// 2 = big block (change lane), 3 = diamond.
+/// 2 = big block (change lane), 3 = diamond, 4 = car (change lane).
 class _Item {
   final double pos;
   final int lane;
   final int type;
   bool done = false;
   _Item(this.pos, this.lane, this.type);
+
+  /// Cars come towards the player, so they move faster than the road.
+  double z(double dist) => (pos - dist) * (type == 4 ? 1.5 : 1.0);
 }
 
 class GameScreen extends StatefulWidget {
@@ -84,11 +87,13 @@ class _GameScreenState extends State<GameScreen>
   void _build() {
     final base = 520.0 + level * 28;
     double pos = 1400;
+    int row = 0;
     while (pos < goal - 700) {
       final gap = base *
           (math.max(0.8, 1.35 - level * 0.035) + _rnd.nextDouble() * 0.3);
       final lanes = [-1, 0, 1]..shuffle(_rnd);
-      items.add(_Item(pos, lanes[0], _rnd.nextInt(3)));
+      // every 4th row has a car
+      items.add(_Item(pos, lanes[0], row % 4 == 2 ? 4 : _rnd.nextInt(3)));
       if (_rnd.nextDouble() < 0.1 + level * 0.035) {
         items.add(_Item(pos, lanes[1], _rnd.nextInt(3)));
       }
@@ -98,6 +103,7 @@ class _GameScreenState extends State<GameScreen>
         totalGems++;
       }
       pos += gap;
+      row++;
     }
   }
 
@@ -126,7 +132,7 @@ class _GameScreenState extends State<GameScreen>
 
     for (final it in items) {
       if (it.done) continue;
-      final z = it.pos - dist;
+      final z = it.z(dist);
       if (z > 25 || z < -35) continue;
       if ((laneX - it.lane).abs() > 0.5) continue;
       if (it.type == 3) {
@@ -362,6 +368,68 @@ class _RoadPainter extends CustomPainter {
   Color _hsv(double hue, double s, double v) =>
       HSVColor.fromAHSV(1, hue % 360, s, v).toColor();
 
+  void _box(Canvas canvas, Rect r, Color color) {
+    canvas.drawRect(r, Paint()..color = color);
+    canvas.drawRect(
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(0.5, r.width * 0.025)
+          ..color = const Color(0xFF2B1B17));
+  }
+
+  void _roof(Canvas canvas, double x, double y, double half, double rise,
+      Color color) {
+    final path = Path()
+      ..moveTo(x - half, y)
+      ..lineTo(x, y - rise)
+      ..lineTo(x + half, y)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  /// kind: 0 = village house, 1 = school, 2 = city building, 3 = tree.
+  void _scenery(Canvas canvas, int kind, double x, double y, double u) {
+    Rect at(double dx, double bottom, double w, double h) =>
+        Rect.fromLTWH(x + dx * u - w * u / 2, y - (bottom + h) * u, w * u,
+            h * u);
+    const door = Color(0xFF6D4C41);
+    const glass = Color(0xFF81D4FA);
+
+    if (kind == 0) {
+      _box(canvas, at(0, 0, 0.9, 0.6), const Color(0xFFFFE0B2));
+      _roof(canvas, x, y - 0.6 * u, 0.6 * u, 0.45 * u, const Color(0xFFD84315));
+      _box(canvas, at(0, 0, 0.2, 0.35), door);
+      _box(canvas, at(-0.28, 0.22, 0.18, 0.18), glass);
+      _box(canvas, at(0.28, 0.22, 0.18, 0.18), glass);
+    } else if (kind == 1) {
+      _box(canvas, at(0, 0, 1.3, 0.8), const Color(0xFFFFF176));
+      _box(canvas, at(0, 0.8, 1.4, 0.1), const Color(0xFFC62828));
+      _roof(canvas, x, y - 0.9 * u, 0.3 * u, 0.3 * u, const Color(0xFFC62828));
+      for (final dx in const [-0.45, -0.2, 0.2, 0.45]) {
+        _box(canvas, at(dx, 0.45, 0.16, 0.22), glass);
+        _box(canvas, at(dx, 0.1, 0.16, 0.22), glass);
+      }
+      _box(canvas, at(0, 0, 0.2, 0.35), door);
+      _box(canvas, at(0, 1.2, 0.04, 0.4), Colors.white);
+      _box(canvas, at(0.14, 1.45, 0.24, 0.14), const Color(0xFF2E7D32));
+    } else if (kind == 2) {
+      _box(canvas, at(0, 0, 0.8, 1.8), const Color(0xFF7986CB));
+      for (int row = 0; row < 5; row++) {
+        for (final dx in const [-0.2, 0.2]) {
+          _box(canvas, at(dx, 0.15 + row * 0.32, 0.2, 0.2),
+              const Color(0xFFFFF9C4));
+        }
+      }
+    } else {
+      _box(canvas, at(0, 0, 0.14, 0.5), door);
+      final p = Paint()..color = const Color(0xFF2E7D32);
+      canvas.drawCircle(Offset(x, y - 0.75 * u), 0.38 * u, p);
+      canvas.drawCircle(Offset(x - 0.22 * u, y - 0.55 * u), 0.26 * u, p);
+      canvas.drawCircle(Offset(x + 0.22 * u, y - 0.55 * u), 0.26 * u, p);
+    }
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
@@ -371,28 +439,23 @@ class _RoadPainter extends CustomPainter {
     final laneW = w * 0.27;
     final charH = laneW * 1.2;
     final hue = (g.level * 47 % 360).toDouble();
-    final bend = math.sin(g.dist / 1100) * w * 0.35;
     final p = Paint();
 
     double sc(double z) => _kCam / (_kCam + z);
     double sy(double s) => horizon + (base - horizon) * s;
-    double sx(double lane, double s) {
-      final far = math.max(0.0, 1 - s);
-      return w / 2 + bend * far * far + lane * laneW * s;
-    }
+    double sx(double lane, double s) => w / 2 + lane * laneW * s;
 
-    void quad(double l1, double r1, double s1, double l2, double r2, double s2,
-        Color color) {
+    void strip(double l, double r, double s1, double s2, Color color) {
       final path = Path()
-        ..moveTo(sx(l1, s1), sy(s1))
-        ..lineTo(sx(r1, s1), sy(s1))
-        ..lineTo(sx(r2, s2), sy(s2))
-        ..lineTo(sx(l2, s2), sy(s2))
+        ..moveTo(sx(l, s1), sy(s1))
+        ..lineTo(sx(r, s1), sy(s1))
+        ..lineTo(sx(r, s2), sy(s2))
+        ..lineTo(sx(l, s2), sy(s2))
         ..close();
       canvas.drawPath(path, Paint()..color = color);
     }
 
-    // sky
+    // sky and grass
     final sky = Rect.fromLTWH(0, 0, w, horizon + 2);
     canvas.drawRect(
         sky,
@@ -405,40 +468,30 @@ class _RoadPainter extends CustomPainter {
     p.color = _hsv(hue + 90, 0.55, 0.75);
     canvas.drawRect(Rect.fromLTWH(0, horizon, w, h - horizon), p);
 
-    // road
-    const n = 48;
-    const far = 0.07;
-    const near = 1.6;
-    for (int i = 0; i < n; i++) {
-      final s1 = far + (near - far) * i / n;
-      final s2 = far + (near - far) * (i + 1) / n + 0.003;
-      final z = _kCam / s1 - _kCam;
-      final odd = ((z + g.dist) / 220).floor().isOdd;
-      quad(-1.68, 1.68, s1, -1.68, 1.68, s2,
-          odd ? Colors.white : _hsv(hue, 0.7, 0.9));
-      quad(-1.52, 1.52, s1, -1.52, 1.52, s2,
-          _hsv(hue + 240, 0.25, odd ? 0.52 : 0.47));
-      if (!odd) {
-        for (final l in const [-0.5, 0.5]) {
-          quad(l - 0.02, l + 0.02, s1, l - 0.02, l + 0.02, s2, Colors.white70);
-        }
-      }
+    // straight road
+    strip(-1.68, 1.68, 0.02, 1.8, Colors.white);
+    strip(-1.52, 1.52, 0.02, 1.8, const Color(0xFF596673));
+
+    // moving marks
+    for (double z = -(g.dist % 240); z < 3000; z += 240) {
+      final s1 = sc(z);
+      final s2 = sc(z + 120);
+      strip(-1.68, -1.52, s1, s2, _hsv(hue, 0.7, 0.9));
+      strip(1.52, 1.68, s1, s2, _hsv(hue, 0.7, 0.9));
+      strip(-0.52, -0.48, s1, s2, Colors.white70);
+      strip(0.48, 0.52, s1, s2, Colors.white70);
     }
 
-    // chevron arrows
-    for (double z = 600 - g.dist % 600; z < 2600; z += 600) {
-      final s1 = sc(z);
-      final s2 = sc(z + 90);
-      final path = Path()
-        ..moveTo(sx(-0.3, s1), sy(s1))
-        ..lineTo(sx(0, s2), sy(s2))
-        ..lineTo(sx(0.3, s1), sy(s1));
-      canvas.drawPath(
-          path,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 12 * s1
-            ..color = _hsv(hue + 40, 0.8, 1));
+    // houses, schools, city buildings and trees (far to near)
+    const spacing = 380.0;
+    final first = (g.dist / spacing).floor();
+    for (int k = first + 10; k >= first; k--) {
+      final z = k * spacing - g.dist;
+      if (z < -80) continue;
+      final s = sc(z);
+      final u = laneW * s;
+      _scenery(canvas, k % 4, sx(-2.4, s), sy(s), u);
+      _scenery(canvas, (k + 2) % 4, sx(2.4, s), sy(s), u);
     }
 
     // finish line
@@ -449,7 +502,7 @@ class _RoadPainter extends CustomPainter {
         final s2 = sc(fz + row * 60 + 60);
         for (int col = 0; col < 12; col++) {
           final l = -1.5 + col * 0.25;
-          quad(l, l + 0.25, s1, l, l + 0.25, s2,
+          strip(l, l + 0.25, s1, s2,
               (row + col).isEven ? Colors.black : Colors.white);
         }
       }
@@ -460,49 +513,33 @@ class _RoadPainter extends CustomPainter {
       final x = sx(it.lane.toDouble(), s);
       final y = sy(s);
       final u = laneW * s;
-      final edge = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(1.0, 4 * s)
-        ..color = const Color(0xFF2B1B17);
-
-      void block(Rect r, Color color) {
-        final rr = RRect.fromRectAndRadius(r, Radius.circular(u * 0.08));
-        canvas.drawRRect(rr, Paint()..color = color);
-        canvas.drawRRect(rr, edge);
-      }
+      Rect r(double l, double t, double rt, double b) =>
+          Rect.fromLTRB(x + l * u, y - t * u, x + rt * u, y - b * u);
 
       if (it.type == 0) {
-        final r = Rect.fromLTRB(x - u * 0.33, y - u * 0.46, x + u * 0.33, y);
-        block(r, const Color(0xFFC98B4A));
-        canvas.drawLine(r.topLeft, r.bottomRight, edge);
-        canvas.drawLine(r.topRight, r.bottomLeft, edge);
+        _box(canvas, r(-0.33, 0.46, 0.33, 0), const Color(0xFFC98B4A));
+        _box(canvas, r(-0.33, 0.28, 0.33, 0.18), const Color(0xFF8D5524));
       } else if (it.type == 1) {
-        for (final side in const [-1.0, 1.0]) {
-          block(
-              Rect.fromCenter(
-                  center: Offset(x + side * u * 0.43, y - u * 0.55),
-                  width: u * 0.1,
-                  height: u * 1.1),
-              const Color(0xFF455A64));
-        }
-        block(
-            Rect.fromLTRB(
-                x - u * 0.43, y - u * 1.05, x + u * 0.43, y - u * 0.7),
-            const Color(0xFFFF2E63));
-        canvas.drawLine(
-            Offset(x - u * 0.38, y - u * 0.87),
-            Offset(x + u * 0.38, y - u * 0.87),
-            Paint()
-              ..strokeWidth = math.max(1.0, u * 0.05)
-              ..color = Colors.white);
+        _box(canvas, r(-0.46, 1.1, -0.38, 0), const Color(0xFF455A64));
+        _box(canvas, r(0.38, 1.1, 0.46, 0), const Color(0xFF455A64));
+        _box(canvas, r(-0.43, 1.05, 0.43, 0.7), const Color(0xFFFF2E63));
+        _box(canvas, r(-0.38, 0.9, 0.38, 0.84), Colors.white);
       } else if (it.type == 2) {
-        block(Rect.fromLTRB(x - u * 0.43, y - u * 1.45, x + u * 0.43, y),
-            _hsv(hue + 160, 0.7, 0.75));
+        _box(canvas, r(-0.43, 1.45, 0.43, 0), _hsv(hue + 160, 0.7, 0.75));
         for (int i = 0; i < 3; i++) {
-          final top = y - u * (1.25 - i * 0.4);
-          block(Rect.fromLTRB(x - u * 0.33, top, x + u * 0.33, top + u * 0.16),
-              const Color(0xFFFFEB3B));
+          final t = 1.25 - i * 0.4;
+          _box(canvas, r(-0.33, t, 0.33, t - 0.16), const Color(0xFFFFEB3B));
         }
+      } else if (it.type == 4) {
+        // small car, front view
+        _box(canvas, r(-0.38, 0.22, -0.22, 0), const Color(0xFF212121));
+        _box(canvas, r(0.22, 0.22, 0.38, 0), const Color(0xFF212121));
+        _box(canvas, r(-0.28, 0.82, 0.28, 0.48), const Color(0xFFE53935));
+        _box(canvas, r(-0.22, 0.76, 0.22, 0.52), const Color(0xFF81D4FA));
+        _box(canvas, r(-0.42, 0.5, 0.42, 0.12), const Color(0xFFE53935));
+        _box(canvas, r(-0.34, 0.4, -0.2, 0.28), const Color(0xFFFFF59D));
+        _box(canvas, r(0.2, 0.4, 0.34, 0.28), const Color(0xFFFFF59D));
+        _box(canvas, r(-0.12, 0.34, 0.12, 0.22), const Color(0xFF37474F));
       } else {
         final cy = y - u * 0.35;
         final path = Path()
@@ -512,18 +549,23 @@ class _RoadPainter extends CustomPainter {
           ..lineTo(x - u * 0.15, cy)
           ..close();
         canvas.drawPath(path, Paint()..color = const Color(0xFF38E1FF));
-        canvas.drawPath(path, edge);
+        canvas.drawPath(
+            path,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = math.max(1.0, 4 * s)
+              ..color = Colors.white);
       }
     }
 
     final visible = g.items.where((it) {
-      final z = it.pos - g.dist;
+      final z = it.z(g.dist);
       return z > -90 && z < 2600 && !(it.type == 3 && it.done);
     }).toList()
-      ..sort((a, b) => b.pos.compareTo(a.pos));
+      ..sort((a, b) => b.z(g.dist).compareTo(a.z(g.dist)));
 
     for (final it in visible) {
-      final z = it.pos - g.dist;
+      final z = it.z(g.dist);
       if (z >= 0) drawItem(it, z);
     }
 
@@ -550,7 +592,7 @@ class _RoadPainter extends CustomPainter {
     }
 
     for (final it in visible) {
-      final z = it.pos - g.dist;
+      final z = it.z(g.dist);
       if (z < 0) drawItem(it, z);
     }
   }
